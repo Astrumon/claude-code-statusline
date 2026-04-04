@@ -206,13 +206,27 @@ try:
 except: pass
 " 2>/dev/null)
   if [ -n "$first_ts" ]; then
-    first_epoch=$(date -d "${first_ts%%.*}" "+%s" 2>/dev/null || echo "")
-    if [ -n "$first_epoch" ]; then
+    time_info=$(python3 -c "
+import datetime, sys
+ts = '$first_ts'
+try:
+    ts_clean = ts.replace('Z', '+00:00')
+    dt = datetime.datetime.fromisoformat(ts_clean)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=datetime.timezone.utc)
+    epoch = int(dt.timestamp())
+    local_dt = datetime.datetime.fromtimestamp(epoch)
+    print(epoch, local_dt.strftime('%H:%M'))
+except Exception:
+    pass
+" 2>/dev/null)
+    first_epoch=$(echo "$time_info" | awk '{print $1}')
+    start_time=$(echo "$time_info" | awk '{print $2}')
+    if [ -n "$first_epoch" ] && [ -n "$start_time" ]; then
       now=$(date +%s)
       elapsed=$(( now - first_epoch ))
       e_h=$(( elapsed / 3600 ))
       e_m=$(( (elapsed % 3600) / 60 ))
-      start_time=$(date -d "@$first_epoch" "+%H:%M" 2>/dev/null || echo "")
       session_time=$(printf "started %s · %dh%02dm" "$start_time" "$e_h" "$e_m")
       if   [ "$e_h" -ge 3 ]; then time_color="$ORANGE"
       elif [ "$e_h" -ge 1 ]; then time_color="$YELLOW"
