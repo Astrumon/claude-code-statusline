@@ -3,6 +3,19 @@
 # ── helpers ────────────────────────────────────────────────────────────────────
 input=$(cat)
 
+# ── pick a working Python interpreter ──────────────────────────────────────────
+# On Windows the `python`/`python3` App Execution Aliases are Microsoft Store
+# stubs that print "Python" and exit without running. Prefer a real interpreter.
+if command -v python3 >/dev/null 2>&1 && python3 -c '' >/dev/null 2>&1; then
+  PY=python3
+elif command -v py >/dev/null 2>&1 && py -c '' >/dev/null 2>&1; then
+  PY=py
+elif command -v python >/dev/null 2>&1 && python -c '' >/dev/null 2>&1; then
+  PY=python
+else
+  PY=python3
+fi
+
 # ANSI color palette
 RESET="\033[0m"
 BOLD="\033[1m"
@@ -19,11 +32,11 @@ MAGENTA="\033[38;5;201m"
 PINK="\033[38;5;213m"
 TEAL="\033[38;5;43m"
 
-# ── parse JSON via python3 ─────────────────────────────────────────────────────
+# ── parse JSON via "$PY" ─────────────────────────────────────────────────────
 _jq() {
   local path="$1"
   local default="${2:-}"
-  echo "$input" | python3 -c "
+  echo "$input" | "$PY" -c "
 import sys, json
 try:
     d = json.load(sys.stdin)
@@ -61,7 +74,7 @@ build_bar() {
   local fill_color="$3"
   local empty_color="$4"
 
-  local filled=$(python3 -c "import math; print(min(int(round(float('$pct') * $width / 100)), $width))" 2>/dev/null || echo 0)
+  local filled=$("$PY" -c "import math; print(min(int(round(float('$pct') * $width / 100)), $width))" 2>/dev/null || echo 0)
   local empty=$(( width - filled ))
 
   printf "%b" "$fill_color"
@@ -83,13 +96,13 @@ if [ -n "$five_pct" ] || [ -n "$week_pct" ]; then
   row1="${DIM}┌ ${RESET}${BOLD}Usage${RESET}\n"
 
   if [ -n "$five_pct" ]; then
-    if   python3 -c "exit(0 if float('$five_pct') >= 90 else 1)"; then bar_col="$RED"
-    elif python3 -c "exit(0 if float('$five_pct') >= 70 else 1)"; then bar_col="$ORANGE"
-    elif python3 -c "exit(0 if float('$five_pct') >= 50 else 1)"; then bar_col="$YELLOW"
+    if   "$PY" -c "exit(0 if float('$five_pct') >= 90 else 1)"; then bar_col="$RED"
+    elif "$PY" -c "exit(0 if float('$five_pct') >= 70 else 1)"; then bar_col="$ORANGE"
+    elif "$PY" -c "exit(0 if float('$five_pct') >= 50 else 1)"; then bar_col="$YELLOW"
     else bar_col="$GREEN"; fi
 
     bar=$(build_bar "$five_pct" 20 "$bar_col" "$DIM")
-    pct_str=$(python3 -c "print(f'{float(\"$five_pct\"):3.0f}%')")
+    pct_str=$("$PY" -c "print(f'{float(\"$five_pct\"):3.0f}%')")
 
     reset_str=""
     if [ -n "$five_reset" ]; then
@@ -107,13 +120,13 @@ if [ -n "$five_pct" ] || [ -n "$week_pct" ]; then
   fi
 
   if [ -n "$week_pct" ]; then
-    if   python3 -c "exit(0 if float('$week_pct') >= 90 else 1)"; then bar_col="$RED"
-    elif python3 -c "exit(0 if float('$week_pct') >= 70 else 1)"; then bar_col="$ORANGE"
-    elif python3 -c "exit(0 if float('$week_pct') >= 50 else 1)"; then bar_col="$YELLOW"
+    if   "$PY" -c "exit(0 if float('$week_pct') >= 90 else 1)"; then bar_col="$RED"
+    elif "$PY" -c "exit(0 if float('$week_pct') >= 70 else 1)"; then bar_col="$ORANGE"
+    elif "$PY" -c "exit(0 if float('$week_pct') >= 50 else 1)"; then bar_col="$YELLOW"
     else bar_col="$GREEN"; fi
 
     bar=$(build_bar "$week_pct" 20 "$bar_col" "$DIM")
-    pct_str=$(python3 -c "print(f'{float(\"$week_pct\"):3.0f}%')")
+    pct_str=$("$PY" -c "print(f'{float(\"$week_pct\"):3.0f}%')")
 
     reset_str=""
     if [ -n "$week_reset" ]; then
@@ -137,13 +150,13 @@ if [ -z "$ctx_used" ]; then
   total_tokens=$(_jq .context_window.total_input_tokens)
   window_size=$(_jq .context_window.context_window_size)
   if [ -n "$total_tokens" ] && [ -n "$window_size" ] && [ "$window_size" != "0" ]; then
-    ctx_used=$(python3 -c "print(f'{float(\"$total_tokens\") / float(\"$window_size\") * 100:.1f}')" 2>/dev/null)
+    ctx_used=$("$PY" -c "print(f'{float(\"$total_tokens\") / float(\"$window_size\") * 100:.1f}')" 2>/dev/null)
   fi
 fi
 
 row2=""
 if [ -n "$ctx_used" ]; then
-  ctx_int=$(python3 -c "print(int(round(float('$ctx_used'))))" 2>/dev/null || echo 0)
+  ctx_int=$("$PY" -c "print(int(round(float('$ctx_used'))))" 2>/dev/null || echo 0)
   ctx_rem=$(( 100 - ctx_int ))
 
   if   [ "$ctx_int" -ge 90 ]; then
@@ -157,7 +170,7 @@ if [ -n "$ctx_used" ]; then
   fi
 
   bar=$(build_bar "$ctx_used" 20 "$bar_col" "$DIM")
-  pct_str=$(python3 -c "print(f'{float(\"$ctx_used\"):3.0f}%')")
+  pct_str=$("$PY" -c "print(f'{float(\"$ctx_used\"):3.0f}%')")
 
   row2="${DIM}│${RESET} 🧠 Ctx  ${bar} ${BOLD}${bar_col}${pct_str}${RESET} ${DIM}(${ctx_rem}% left)${RESET}${alert}\n"
 fi
@@ -169,7 +182,7 @@ lines_removed=$(_jq .cost.total_lines_removed)
 
 row2b=""
 if [ -n "$cost_usd" ]; then
-  cost_str=$(python3 -c "print(f'\${float(\"$cost_usd\"):.3f}')" 2>/dev/null)
+  cost_str=$("$PY" -c "print(f'\${float(\"$cost_usd\"):.3f}')" 2>/dev/null)
 
   diff_str=""
   if [ -n "$lines_added" ] || [ -n "$lines_removed" ]; then
@@ -192,7 +205,7 @@ transcript=$(echo "$transcript" | tr '\\' '/' 2>/dev/null)
 session_time=""
 time_color="$TEAL"
 if [ -n "$transcript" ]; then
-  first_ts=$(python3 -c "
+  first_ts=$("$PY" -c "
 import json, sys
 path = '$transcript'
 try:
@@ -206,7 +219,7 @@ try:
 except: pass
 " 2>/dev/null)
   if [ -n "$first_ts" ]; then
-    time_info=$(python3 -c "
+    time_info=$("$PY" -c "
 import datetime, sys
 ts = '$first_ts'
 try:
