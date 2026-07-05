@@ -17,7 +17,7 @@ Rich statusline for [Claude Code](https://claude.ai/code) with usage bars, sessi
 
 ## Requirements
 
-- `python3` in PATH
+- `python3` in PATH (on Windows the script also falls back to the `py` launcher or `python` if the `python3`/`python` App Execution Aliases are Microsoft Store stubs)
 - `git` in PATH
 
 ## Installation
@@ -33,6 +33,13 @@ chmod +x ~/.claude/statusline-command.sh
 
 ```bash
 cp statusline-macos.sh ~/.claude/statusline-command.sh
+chmod +x ~/.claude/statusline-command.sh
+```
+
+### Linux
+
+```bash
+cp statusline-linux.sh ~/.claude/statusline-command.sh
 chmod +x ~/.claude/statusline-command.sh
 ```
 
